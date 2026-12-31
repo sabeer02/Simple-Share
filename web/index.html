@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simple Share — Local LAN Transfer</title>
+  <style>
+    :root {
+      --bg: #f7faf8;
+      --surface: #ffffff;
+      --green-50: #f0fdf4;
+      --green-100: #dcfce7;
+      --green-200: #bbf7d0;
+      --green-500: #22c55e;
+      --green-600: #16a34a;
+      --green-700: #15803d;
+      --amber-50: #fffbeb;
+      --amber-200: #fde68a;
+      --amber-700: #b45309;
+      --red-50: #fef2f2;
+      --red-200: #fecaca;
+      --red-700: #b91c1c;
+      --border: #e5ece7;
+      --border-strong: #cde3d4;
+      --text: #0f172a;
+      --muted: #64748b;
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--green-100);
+      border: 1px solid var(--green-200);
+      display: grid;
+      place-items: center;
+      color: var(--green-700);
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .brand h1 {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      color: var(--green-700);
+      font-weight: 500;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green-500);
+      box-shadow: 0 0 0 3px var(--green-100);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    /* PIN Gate */
+    .auth-card {
+      max-width: 400px;
+      margin: 48px auto;
+      text-align: center;
+    }
+
+    .auth-card h2 {
+      font-size: 16px;
+      margin-bottom: 6px;
+    }
+
+    .auth-card p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .auth-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .auth-form input {
+      flex: 1;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 15px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      outline: none;
+    }
+
+    .auth-form input:focus { border-color: var(--green-500); }
+
+    /* Saved Locations */
+    .locations-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .loc-chip {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 9px 28px 9px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: left;
+      min-width: 150px;
+      flex: 1 1 170px;
+      max-width: 260px;
+    }
+
+    .loc-chip:hover {
+      border-color: var(--green-500);
+      background: var(--green-50);
+    }
+
+    .loc-chip.active {
+      background: var(--green-50);
+      border-color: var(--green-500);
+      box-shadow: 0 0 0 1px var(--green-500);
+    }
+
+    .loc-name {
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .loc-chip.active .loc-name { color: var(--green-700); }
+
+    .loc-path {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100%;
+    }
+
+    .loc-remove {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 20px;
+      height: 20px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+    }
+
+    .loc-remove:hover {
+      background: var(--red-50);
+      color: var(--red-700);
+    }
+
+    .active-target-bar {
+      margin-top: 12px;
+      padding: 8px 12px;
+      background: var(--green-50);
+      border: 1px solid var(--green-200);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+
+    .active-target-bar code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--green-700);
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .btn:hover { background: var(--green-50); border-color: var(--border-strong); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--green-600);
+      border-color: var(--green-600);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--green-700);
+      border-color: var(--green-700);
+    }
+
+    .btn-soft {
+      background: var(--green-50);
+      border-color: var(--green-200);
+      color: var(--green-700);
+    }
+
+    .btn-soft:hover { background: var(--green-100); }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    /* Upload Dropzone */
+    .dropzone {
+      border: 1.5px dashed var(--green-500);
+      background: var(--green-50);
+      border-radius: var(--radius);
+      padding: 22px 16px;
+      text-align: center;
+      transition: background 0.15s ease;
+    }
+
+    .dropzone.dragover { background: var(--green-100); }
+
+    .dropzone-title {
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+
+    .dropzone-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .dropzone-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Progressive Transfer Bar */
+    .transfer-box {
+      margin-top: 12px;
+      padding: 14px;
+      background: var(--surface);
+      border: 1px solid var(--green-200);
+      border-radius: var(--radius-sm);
+      display: none;
+    }
+
+    .transfer-box.visible { display: block; }
+
+    .transfer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+
+    .transfer-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-moved { background: var(--green-100); color: var(--green-700); }
+    .stat-pending { background: var(--amber-50); border: 1px solid var(--amber-200); color: var(--amber-700); }
+    .stat-skipped { background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; }
+    .stat-failed { background: var(--red-50); border: 1px solid var(--red-200); color: var(--red-700); }
+    .stat-total { background: var(--bg); border: 1px solid var(--border); color: var(--muted); }
+
+    .skip-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--green-100);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--green-500), var(--green-600));
+      border-radius: 999px;
+      transition: width 0.15s linear;
+    }
+
+    .transfer-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      flex-wrap: wrap;
+    }
+
+    .transfer-now {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 380px;
+    }
+
+    /* Lazy File Browser */
+    .lazy-prompt {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .lazy-prompt p { font-size: 13px; color: var(--muted); }
+    .lazy-prompt strong { color: var(--text); }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .search-input {
+      flex: 1 1 180px;
+      padding: 7px 11px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+    }
+
+    .search-input:focus { border-color: var(--green-500); background: var(--surface); }
+
+    .file-list {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    .file-row {
+      display: grid;
+      grid-template-columns: 24px 48px 1fr auto auto;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      transition: background 0.1s ease;
+    }
+
+    .file-row:last-child { border-bottom: none; }
+    .file-row:hover { background: var(--green-50); }
+
+    .file-row.head {
+      background: var(--bg);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 8px 12px;
+    }
+
+    .file-row.head:hover { background: var(--bg); }
+
+    .ext-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--green-100);
+      color: var(--green-700);
+      text-align: center;
+    }
+
+    .file-name {
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    .file-meta {
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .load-more-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    input[type="checkbox"] {
+      accent-color: var(--green-600);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    .add-loc-form {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .add-loc-form.open { display: flex; }
+
+    .add-loc-form input {
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      background: var(--surface);
+      outline: none;
+      flex: 1 1 160px;
+    }
+
+    .add-loc-form input:focus { border-color: var(--green-500); }
+
+    .empty-state {
+      padding: 24px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .hidden { display: none !important; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 560px) {
+      .file-row { grid-template-columns: 22px 44px 1fr auto; }
+      .file-row .hide-sm { display: none; }
+      .loc-chip { max-width: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">⇄</div>
+        <div>
+          <h1>Simple Share</h1>
+          <div class="brand-sub">Local Wi-Fi · Ubuntu ↔ Mobile · No Cloud</div>
+        </div>
+      </div>
+      <div class="status-pill">
+        <span class="dot"></span>
+        <span id="lanStatus">Connecting…</span>
+      </div>
+    </header>
+
+    <!-- PIN Auth Screen (only shown if server requires token & not yet paired) -->
+    <section class="card auth-card hidden" id="authCard">
+      <h2>Enter Session PIN</h2>
+      <p>Check your Ubuntu terminal for the 6-character PIN (or scan the QR code).</p>
+      <form class="auth-form" id="authForm">
+        <input type="text" id="pinInput" placeholder="A1B2C3" maxlength="12" required />
+        <button type="submit" class="btn btn-primary">Connect</button>
+      </form>
+    </section>
+
+    <!-- Main App -->
+    <main id="appMain" class="hidden">
+      <!-- 1. Saved Locations -->
+      <section class="card">
+        <div class="section-header">
+          <span class="section-title">Saved Locations (Ubuntu)</span>
+          <button class="btn btn-soft btn-sm" id="toggleAddLoc">+ Add Location</button>
+        </div>
+
+        <div class="locations-grid" id="locationsGrid"></div>
+
+        <form class="add-loc-form" id="addLocForm">
+          <input type="text" id="newLocName" placeholder="Label (e.g. Camera Roll)" required />
+          <input type="text" id="newLocPath" placeholder="Ubuntu path (e.g. ~/Pictures/Phone)" required />
+          <button type="submit" class="btn btn-primary btn-sm">Save</button>
+          <button type="button" class="btn btn-sm" id="cancelAddLoc">Cancel</button>
+        </form>
+
+        <div class="active-target-bar">
+          <span>Active target: <code id="activePathDisplay">—</code></span>
+          <span id="activeCountDisplay" style="color: var(--muted);"></span>
+        </div>
+      </section>
+
+      <!-- 2. Upload (Mobile -> Laptop) -->
+      <section class="card">
+        <div class="section-header">
+          <span class="section-title">Send to Laptop</span>
+          <label class="skip-toggle" title="Skip files that already exist in this folder with the same name and size">
+            <input type="checkbox" id="skipExistingCb" checked />
+            <span>Skip existing files</span>
+          </label>
+        </div>
+
+        <div class="dropzone" id="dropzone">
+          <div class="dropzone-title">Drop files here or pick from device</div>
+          <div class="dropzone-sub">Fast bulk transfer for 100s of photos &amp; multi-GB videos</div>
+          <div class="dropzone-actions">
+            <input type="file" id="fileInput" multiple hidden />
+            <button class="btn btn-primary" id="pickFilesBtn">Select Files</button>
+          </div>
+        </div>
+
+        <!-- Progressive Transfer Bar -->
+        <div class="transfer-box" id="transferBox">
+          <div class="transfer-top">
+            <strong id="transferLabel">Sending…</strong>
+            <button class="btn btn-sm" id="cancelTransferBtn">Cancel</button>
+          </div>
+
+          <div class="transfer-pills">
+            <span class="stat-pill stat-moved" id="pillMoved">✓ Moved: 0</span>
+            <span class="stat-pill stat-pending" id="pillPending">⏳ Pending: 0</span>
+            <span class="stat-pill stat-skipped hidden" id="pillSkipped">⏭ Skipped: 0</span>
+            <span class="stat-pill stat-failed hidden" id="pillFailed">✕ Failed: 0</span>
+            <span class="stat-pill stat-total" id="pillTotal">Total: 0</span>
+          </div>
+
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+
+          <div class="transfer-foot">
+            <span class="transfer-now" id="transferNow">Preparing…</span>
+            <span id="transferSpeed">0 MB/s · 0%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Files in Active Location (Lazy-Loaded & Paginated) -->
+      <section class="card">
+        <div class="section-header">
+          <span class="section-title">Files in Target Location</span>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button class="btn btn-sm hidden" id="refreshFilesBtn">Refresh</button>
+            <button class="btn btn-sm hidden" id="hideFilesBtn">Hide List</button>
+            <button class="btn btn-primary btn-sm hidden" id="batchDownloadBtn" disabled>
+              Download Selected (.zip)
+            </button>
+          </div>
+        </div>
+
+        <div class="lazy-prompt" id="lazyPrompt">
+          <p>
+            File list is not loaded yet to keep the UI instant.
+            <strong id="lazyCountHint"></strong>
+          </p>
+          <button class="btn btn-soft" id="loadFilesBtn">Load Files</button>
+        </div>
+
+        <div id="fileBrowserArea" class="hidden">
+          <div class="toolbar">
+            <input class="search-input" id="searchInput" type="search" placeholder="Filter files by name…" />
+          </div>
+
+          <div class="file-list" id="fileList"></div>
+
+          <div class="load-more-bar">
+            <span id="showingCountText"></span>
+            <button class="btn btn-soft btn-sm hidden" id="loadMoreBtn">Load next 50</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PAGE_SIZE = 50;
+    const CHUNK_SIZE = 8 * 1024 * 1024; // 8 MB chunks
+
+    const state = {
+      token: "",
+      locations: [],
+      activeId: null,
+      filesLoaded: false,
+      files: [],
+      totalFiles: 0,
+      search: "",
+      selected: new Set(),
+      uploading: false,
+      abortCtrl: null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + " B";
+      const units = ["KB", "MB", "GB", "TB"];
+      let u = -1;
+      let val = bytes;
+      do { val /= 1024; u++; } while (val >= 1024 && u < units.length - 1);
+      return val.toFixed(val >= 100 ? 0 : val >= 10 ? 1 : 2) + " " + units[u];
+    }
+
+    function formatDate(unixSec) {
+      if (!unixSec) return "";
+      const d = new Date(unixSec * 1000);
+      return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) +
+        " " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function authHeaders(extra = {}) {
+      const h = { ...extra };
+      if (state.token) h["X-Auth-Token"] = state.token;
+      return h;
+    }
+
+    async function apiFetch(url, opts = {}) {
+      const res = await fetch(url, {
+        ...opts,
+        headers: authHeaders(opts.headers || {}),
+      });
+      if (res.status === 401) {
+        showAuthGate();
+        throw new Error("Unauthorized");
+      }
+      return res;
+    }
+
+    function showAuthGate() {
+      $("appMain").classList.add("hidden");
+      $("authCard").classList.remove("hidden");
+      $("lanStatus").textContent = "PIN required";
+    }
+
+    function activeLocation() {
+      return state.locations.find((l) => l.id === state.activeId) || state.locations[0] || null;
+    }
+
+    // Boot: read ?token= from QR URL or localStorage
+    async function init() {
+      const params = new URLSearchParams(window.location.search);
+      const urlToken = params.get("token");
+      if (urlToken) {
+        state.token = urlToken.trim().toUpperCase();
+        localStorage.setItem("simple_share_token", state.token);
+        window.history.replaceState({}, "", "/");
+      } else {
+        state.token = localStorage.getItem("simple_share_token") || "";
+      }
+
+      try {
+        const res = await apiFetch("/api/info");
+        const info = await res.json();
+        $("lanStatus").textContent = `LAN · ${info.lan_ip}:${info.port}`;
+        $("authCard").classList.add("hidden");
+        $("appMain").classList.remove("hidden");
+        await loadLocations();
+      } catch {
+        // 401 handled by showAuthGate
+      }
+    }
+
+    $("authForm").onsubmit = async (e) => {
+      e.preventDefault();
+      state.token = $("pinInput").value.trim().toUpperCase();
+      localStorage.setItem("simple_share_token", state.token);
+      try {
+        const res = await apiFetch("/api/info");
+        const info = await res.json();
+        $("lanStatus").textContent = `LAN · ${info.lan_ip}:${info.port}`;
+        $("authCard").classList.add("hidden");
+        $("appMain").classList.remove("hidden");
+        await loadLocations();
+      } catch {
+        showToast("Invalid PIN — check your Ubuntu terminal");
+      }
+    };
+
+    // Locations
+    async function loadLocations() {
+      const res = await apiFetch("/api/locations");
+      state.locations = await res.json();
+      if (!state.activeId || !state.locations.some((l) => l.id === state.activeId)) {
+        state.activeId = state.locations[0]?.id || null;
+      }
+      renderLocations();
+      renderFileSectionChrome();
+    }
+
+    function renderLocations() {
+      const grid = $("locationsGrid");
+      grid.innerHTML = "";
+      state.locations.forEach((loc) => {
+        const div = document.createElement("div");
+        div.className = "loc-chip" + (loc.id === state.activeId ? " active" : "");
+        div.innerHTML = `
+          <span class="loc-name">📁 ${escapeHtml(loc.name)}</span>
+          <span class="loc-path">${escapeHtml(loc.path)}</span>
+          <button class="loc-remove" title="Remove saved location">×</button>
+        `;
+        div.onclick = (e) => {
+          if (e.target.classList.contains("loc-remove")) return;
+          if (state.activeId === loc.id) return;
+          state.activeId = loc.id;
+          state.filesLoaded = false;
+          state.files = [];
+          state.selected.clear();
+          state.search = "";
+          $("searchInput").value = "";
+          renderLocations();
+          renderFileSectionChrome();
+        };
+        div.querySelector(".loc-remove").onclick = async (e) => {
+          e.stopPropagation();
+          if (!confirm(`Remove "${loc.name}" from Saved Locations?\n(Files on disk will NOT be deleted)`)) return;
+          await apiFetch(`/api/locations/${encodeURIComponent(loc.id)}`, { method: "DELETE" });
+          showToast(`Removed "${loc.name}"`);
+          await loadLocations();
+        };
+        grid.appendChild(div);
+      });
+
+      const cur = activeLocation();
+      if (cur) {
+        $("activePathDisplay").textContent = cur.path;
+        $("activeCountDisplay").textContent = `${cur.file_count.toLocaleString()} files`;
+        $("lazyCountHint").textContent = `(${cur.file_count.toLocaleString()} files in ${cur.name})`;
+      } else {
+        $("activePathDisplay").textContent = "Add a Saved Location above";
+        $("activeCountDisplay").textContent = "";
+        $("lazyCountHint").textContent = "";
+      }
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    // Add Location
+    $("toggleAddLoc").onclick = () => {
+      $("addLocForm").classList.toggle("open");
+      $("newLocName").focus();
+    };
+    $("cancelAddLoc").onclick = () => $("addLocForm").classList.remove("open");
+    $("addLocForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const name = $("newLocName").value.trim();
+      const path = $("newLocPath").value.trim();
+      if (!name || !path) return;
+      const res = await apiFetch("/api/locations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, path, create_if_missing: true }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        showToast(err.error || "Could not save location");
+        return;
+      }
+      const created = await res.json();
+      state.activeId = created.id;
+      state.filesLoaded = false;
+      state.files = [];
+      state.selected.clear();
+      $("newLocName").value = "";
+      $("newLocPath").value = "";
+      $("addLocForm").classList.remove("open");
+      await loadLocations();
+      showToast(`Saved location "${created.name}"`);
+    };
+
+    // Lazy File Browser + Pagination
+    function renderFileSectionChrome() {
+      const loaded = state.filesLoaded;
+      $("lazyPrompt").classList.toggle("hidden", loaded);
+      $("fileBrowserArea").classList.toggle("hidden", !loaded);
+      $("hideFilesBtn").classList.toggle("hidden", !loaded);
+      $("refreshFilesBtn").classList.toggle("hidden", !loaded);
+      $("batchDownloadBtn").classList.toggle("hidden", !loaded);
+      updateBatchButton();
+    }
+
+    async function fetchFiles(append = false) {
+      const cur = activeLocation();
+      if (!cur) return;
+      const offset = append ? state.files.length : 0;
+      const qs = new URLSearchParams({
+        offset: String(offset),
+        limit: String(PAGE_SIZE),
+      });
+      if (state.search.trim()) qs.set("q", state.search.trim());
+
+      const res = await apiFetch(`/api/locations/${encodeURIComponent(cur.id)}/files?${qs}`);
+      const data = await res.json();
+      state.totalFiles = data.total;
+      state.files = append ? state.files.concat(data.files) : data.files;
+      state.filesLoaded = true;
+      renderFileSectionChrome();
+      renderFileRows();
+    }
+
+    function renderFileRows() {
+      const cur = activeLocation();
+      const list = $("fileList");
+
+      if (state.files.length === 0) {
+        list.innerHTML = `<div class="empty-state">No files found in <strong>${escapeHtml(cur?.name || "")}</strong>.</div>`;
+        $("showingCountText").textContent = "0 files";
+        $("loadMoreBtn").classList.add("hidden");
+        updateBatchButton();
+        return;
+      }
+
+      const allChecked = state.files.every((f) => state.selected.has(f.name));
+      list.innerHTML = `
+        <div class="file-row head">
+          <input type="checkbox" id="selectAllCb" ${allChecked ? "checked" : ""} />
+          <span>Type</span>
+          <span>Name</span>
+          <span class="hide-sm">Size</span>
+          <span>Action</span>
+        </div>
+      `;
+
+      const frag = document.createDocumentFragment();
+      state.files.forEach((file) => {
+        const row = document.createElement("div");
+        row.className = "file-row";
+        const checked = state.selected.has(file.name);
+        const sizeStr = formatBytes(file.size);
+        row.innerHTML = `
+          <input type="checkbox" ${checked ? "checked" : ""} />
+          <span class="ext-badge">${escapeHtml(file.ext)}</span>
+          <div style="min-width:0">
+            <div class="file-name" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</div>
+            <div class="file-meta">${sizeStr} · ${formatDate(file.modified)}</div>
+          </div>
+          <span class="file-meta hide-sm">${sizeStr}</span>
+          <button class="btn btn-soft btn-sm">Download</button>
+        `;
+
+        const cb = row.querySelector('input[type="checkbox"]');
+        cb.onchange = () => {
+          if (cb.checked) state.selected.add(file.name);
+          else state.selected.delete(file.name);
+          renderFileRows();
+        };
+
+        row.querySelector("button").onclick = () => {
+          const qs = state.token ? `?token=${encodeURIComponent(state.token)}` : "";
+          const url = `/api/locations/${encodeURIComponent(cur.id)}/download/${encodeURIComponent(file.name)}${qs}`;
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = file.name;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        };
+
+        frag.appendChild(row);
+      });
+      list.appendChild(frag);
+
+      const selectAll = $("selectAllCb");
+      if (selectAll) {
+        selectAll.onchange = () => {
+          if (selectAll.checked) state.files.forEach((f) => state.selected.add(f.name));
+          else state.files.forEach((f) => state.selected.delete(f.name));
+          renderFileRows();
+        };
+      }
+
+      const remaining = state.totalFiles - state.files.length;
+      $("showingCountText").textContent =
+        `Showing ${state.files.length.toLocaleString()} of ${state.totalFiles.toLocaleString()} files`;
+      const loadMoreBtn = $("loadMoreBtn");
+      if (remaining > 0) {
+        loadMoreBtn.classList.remove("hidden");
+        loadMoreBtn.textContent = `Load next ${Math.min(PAGE_SIZE, remaining)}`;
+      } else {
+        loadMoreBtn.classList.add("hidden");
+      }
+
+      updateBatchButton();
+    }
+
+    function updateBatchButton() {
+      const btn = $("batchDownloadBtn");
+      const n = state.selected.size;
+      btn.disabled = n === 0;
+      btn.textContent = n > 0 ? `Download ${n} Selected (.zip)` : "Download Selected (.zip)";
+    }
+
+    $("loadFilesBtn").onclick = () => fetchFiles(false);
+    $("refreshFilesBtn").onclick = () => fetchFiles(false);
+    $("hideFilesBtn").onclick = () => {
+      state.filesLoaded = false;
+      renderFileSectionChrome();
+    };
+    $("loadMoreBtn").onclick = () => fetchFiles(true);
+
+    let searchDebounce = null;
+    $("searchInput").oninput = (e) => {
+      state.search = e.target.value;
+      clearTimeout(searchDebounce);
+      searchDebounce = setTimeout(() => fetchFiles(false), 200);
+    };
+
+    // Batch ZIP download (uncompressed streaming ZIP)
+    $("batchDownloadBtn").onclick = async () => {
+      const cur = activeLocation();
+      if (!cur || state.selected.size === 0) return;
+      const files = Array.from(state.selected);
+      showToast(`Preparing ${files.length}-file .zip stream…`);
+      try {
+        const res = await apiFetch(`/api/locations/${encodeURIComponent(cur.id)}/download-zip`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ files }),
+        });
+        if (!res.ok) throw new Error("Zip failed");
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${cur.name.replace(/\s+/g, "_")}_batch.zip`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } catch {
+        showToast("Batch download failed");
+      }
+    };
+
+    // Real Chunked Upload Engine (8 MB chunks, retries, Moved vs Pending progress)
+    $("pickFilesBtn").onclick = () => $("fileInput").click();
+    $("fileInput").onchange = (e) => {
+      const files = Array.from(e.target.files || []);
+      if (files.length) uploadBatch(files);
+      e.target.value = "";
+    };
+
+    const dz = $("dropzone");
+    dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("dragover"); };
+    dz.ondragleave = () => dz.classList.remove("dragover");
+    dz.ondrop = (e) => {
+      e.preventDefault();
+      dz.classList.remove("dragover");
+      const files = Array.from(e.dataTransfer.files || []);
+      if (files.length) uploadBatch(files);
+    };
+
+    $("cancelTransferBtn").onclick = () => {
+      if (state.abortCtrl) state.abortCtrl.abort();
+    };
+
+    async function uploadBatch(files) {
+      const cur = activeLocation();
+      if (!cur) {
+        showToast("Select a Saved Location first");
+        return;
+      }
+      if (state.uploading) {
+        showToast("An upload is already running");
+        return;
+      }
+
+      state.uploading = true;
+      state.abortCtrl = new AbortController();
+      const signal = state.abortCtrl.signal;
+
+      const totalFiles = files.length;
+      let toUpload = files;
+      let skippedFiles = 0;
+
+      if ($("skipExistingCb").checked) {
+        try {
+          const checkRes = await apiFetch(`/api/locations/${encodeURIComponent(cur.id)}/check-existing`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              files: files.map((f) => ({ name: f.name, size: f.size })),
+            }),
+            signal,
+          });
+          if (checkRes.ok) {
+            const { existing } = await checkRes.json();
+            const existingSet = new Set(existing || []);
+            toUpload = files.filter((f) => !existingSet.has(f.name));
+            skippedFiles = totalFiles - toUpload.length;
+          }
+        } catch {
+          // If check fails, fall back to uploading normally
+        }
+      }
+
+      const totalBytes = toUpload.reduce((s, f) => s + f.size, 0);
+      let movedFiles = 0;
+      let failedFiles = 0;
+      let bytesSent = 0;
+      const startTime = performance.now();
+
+      $("transferLabel").textContent = `Sending to ${cur.name}…`;
+      $("transferBox").classList.add("visible");
+      $("pillTotal").textContent = `Total: ${totalFiles}`;
+      $("pillFailed").classList.add("hidden");
+      if (skippedFiles > 0) {
+        $("pillSkipped").textContent = `⏭ Skipped: ${skippedFiles}`;
+        $("pillSkipped").classList.remove("hidden");
+      } else {
+        $("pillSkipped").classList.add("hidden");
+      }
+
+      const updateUI = (currentName) => {
+        const pending = toUpload.length - movedFiles - failedFiles;
+        const pct = toUpload.length === 0
+          ? 100
+          : totalBytes > 0
+            ? Math.min(100, Math.round((bytesSent / totalBytes) * 100))
+            : Math.round((movedFiles / toUpload.length) * 100);
+        const elapsedSec = Math.max(0.1, (performance.now() - startTime) / 1000);
+        const mbps = (bytesSent / (1024 * 1024)) / elapsedSec;
+
+        $("pillMoved").textContent = `✓ Moved: ${movedFiles}`;
+        $("pillPending").textContent = `⏳ Pending: ${pending}`;
+        if (failedFiles > 0) {
+          $("pillFailed").textContent = `✕ Failed: ${failedFiles}`;
+          $("pillFailed").classList.remove("hidden");
+        }
+        $("progressFill").style.width = pct + "%";
+        $("transferNow").textContent = currentName
+          ? `Now: ${currentName}`
+          : (toUpload.length === 0 ? "All selected files already exist on laptop" : "All transfers finished");
+        $("transferSpeed").textContent = toUpload.length === 0
+          ? "0 B transferred · 100%"
+          : `${formatBytes(bytesSent)} / ${formatBytes(totalBytes)} · ${mbps.toFixed(1)} MB/s · ${pct}%`;
+      };
+
+      if (toUpload.length === 0) {
+        updateUI(null);
+        state.uploading = false;
+        state.abortCtrl = null;
+        showToast(`All ${skippedFiles} files already exist in ${cur.name} — skipped`);
+        return;
+      }
+
+      updateUI(toUpload[0]?.name || "");
+
+      let currentUploadId = "";
+      let currentFileName = "";
+
+      try {
+        for (const file of toUpload) {
+          if (signal.aborted) break;
+          currentFileName = file.name;
+          currentUploadId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+          updateUI(file.name);
+
+          let offset = 0;
+          let ok = true;
+
+          // Handle 0-byte files cleanly in one chunk
+          do {
+            const end = Math.min(file.size, offset + CHUNK_SIZE);
+            const isFinal = end >= file.size;
+            const slice = file.slice(offset, end);
+
+            const qs = new URLSearchParams({
+              name: file.name,
+              offset: String(offset),
+              final: String(isFinal),
+              upload_id: currentUploadId,
+            });
+            const url = `/api/locations/${encodeURIComponent(cur.id)}/upload?${qs}`;
+
+            let attempts = 0;
+            let chunkDone = false;
+            while (attempts < 3 && !chunkDone && !signal.aborted) {
+              attempts++;
+              try {
+                const res = await apiFetch(url, {
+                  method: "PUT",
+                  body: slice,
+                  signal,
+                });
+                if (!res.ok) throw new Error("Chunk failed");
+                chunkDone = true;
+              } catch (err) {
+                if (signal.aborted) throw err;
+                if (attempts >= 3) {
+                  ok = false;
+                } else {
+                  await new Promise((r) => setTimeout(r, 600 * attempts));
+                }
+              }
+            }
+
+            if (!ok) break;
+            bytesSent += (end - offset);
+            offset = end;
+            updateUI(file.name);
+          } while (offset < file.size && !signal.aborted);
+
+          if (signal.aborted) break;
+          if (ok) movedFiles++;
+          else failedFiles++;
+          updateUI(null);
+        }
+      } catch {
+        if (signal.aborted && currentFileName) {
+          // Clean up partial file on server
+          const qs = new URLSearchParams({ name: currentFileName, upload_id: currentUploadId });
+          fetch(`/api/locations/${encodeURIComponent(cur.id)}/upload?${qs}`, {
+            method: "DELETE",
+            headers: authHeaders(),
+          }).catch(() => {});
+          showToast(`Cancelled (${movedFiles} already saved)`);
+        }
+      } finally {
+        state.uploading = false;
+        state.abortCtrl = null;
+        await loadLocations();
+        if (state.filesLoaded) await fetchFiles(false);
+        if (!signal.aborted) {
+          const parts = [`${movedFiles} moved`];
+          if (skippedFiles > 0) parts.push(`${skippedFiles} skipped`);
+          if (failedFiles > 0) parts.push(`${failedFiles} failed`);
+          showToast(`Done (${parts.join(", ")}) → ${cur.name}`);
+        }
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
